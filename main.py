@@ -6,7 +6,7 @@ from pyspark.sql import SparkSession
 from data_loader import get_imdb_dataframes
 from data_visualizer import plot_movies_per_year, plot_ratings_distribution
 from data_preprocessor import clean_basics, clean_ratings, print_statistics
-from data_transformer import execute_business_queries
+from ml_analyzer import run_ml_analysis
 
 if platform.system() == "Windows":
     os.environ['PYSPARK_PYTHON'] = sys.executable
@@ -19,32 +19,23 @@ else:
     DATA_DIR = "/data"
     OUT_DIR = "/data"
 
-spark = SparkSession.builder.appName("IMDB_Pipeline").getOrCreate()
+spark = (
+    SparkSession.builder
+    .appName("IMDB_Pipeline")
+    .config("spark.driver.memory", "4g")
+    .getOrCreate()
+)
 
 try:
-    # ВИДОБУВАННЯ ДАНИХ
-    # print("\n--- ЕТАП 1: ВИДОБУВАННЯ ---")
     df_basics_raw, df_ratings_raw = get_imdb_dataframes(spark, DATA_DIR)
 
-    # print("Перевірка Basics:")
-    # df_basics_raw.show(5)
-
-    #ВІЗУАЛІЗАЦІЯ
-
-    # print("\n--- СТВОРЕННЯ ГРАФІКІВ ---")
-    # plot_movies_per_year(df_basics_raw, OUT_DIR)
-    # plot_ratings_distribution(df_ratings_raw, OUT_DIR)
-
-    #ПОПЕРЕДНЯ ОБРОБКА
     print("\n--- ЕТАП 2: ПОПЕРЕДНЯ ОБРОБКА (Очищення) ---")
-
     df_basics_clean = clean_basics(df_basics_raw)
     df_ratings_clean = clean_ratings(df_ratings_raw)
-
     print_statistics(df_basics_clean, df_ratings_clean)
 
-    print("\n--- ПЕРЕВІРКА ОЧИЩЕНИХ ДАНИХ BASICS ---")
-    df_basics_clean.show(5)
+    print("\n--- ЕТАП 3: МАШИННЕ НАВЧАННЯ ---")
+    run_ml_analysis(df_basics_clean, df_ratings_clean, OUT_DIR)
 
     print("\nВсі операції завершено успішно!")
 
